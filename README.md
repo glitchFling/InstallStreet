@@ -178,6 +178,8 @@ and use `ist install <app>` with one or more IDs from the catalog. For example,
 ist -v
 ist install geometrydash
 ist install geode
+ist update latest
+ist update nightly
 ```
 
 Installing Geode includes Geometry Dash, Steam and WinGet automatically. Already
@@ -321,6 +323,24 @@ and store application data in your user profile. The MSI is not a portable file.
 
 Run VaultHouse/verify-msi.ps1 to inspect MSI metadata and required payload files.
 The release binaries are unsigned; no signing certificate is configured.
+
+### CLI updates
+
+Run `ist update latest` for the current stable release or `ist update nightly`
+for the newest published nightly prerelease. These commands update InstallStreet
+itself. Close the desktop app first. The CLI checks the MSI against SHA256SUMS.txt
+and starts a helper that verifies it again after the CLI exits. Windows Installer
+runs without restarting Windows. Check `ist -v` after setup finishes. Updating
+from the portable ZIP installs an MSI copy and leaves the portable folder unchanged.
+
+Nightlies are opt-in builds tagged `vX.Y.Z-nightly.N`. You can switch between
+channels at the same base version. Older versions are skipped. A missing nightly
+returns an error. The Windows releases workflow can publish a nightly using its
+nightly input without changing the latest stable release.
+
+**Upgrading from 1.5.131** requires running the 1.5.20 MSI once. The older
+updater considers 1.5.20 a downgrade. The new MSI explicitly recognizes
+1.5.131 as the earlier patch.
 
 ### Auto-update settings
 

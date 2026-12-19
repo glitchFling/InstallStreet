@@ -5,6 +5,11 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      nightly:
+        description: Publish a separate nightly prerelease
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -45,6 +50,11 @@ jobs:
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'MSI releases require a stable major.minor.patch version.' }
           if ($lock.version -ne $version -or $lock.packages[''].version -ne $version) { throw 'package.json and package-lock.json versions differ.' }
           $tag = 'v' + $version
+          if ('${{ inputs.nightly }}' -eq 'true') {
+            $tag += '-nightly.' + $env:GITHUB_RUN_NUMBER
+            $package | Add-Member -NotePropertyName nightly -NotePropertyValue ([int]$env:GITHUB_RUN_NUMBER)
+            $package | ConvertTo-Json -Depth 20 | Set-Content package.json -Encoding utf8NoBOM
+          }
           if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_NAME -ne $tag) { throw 'The tag must exactly match package.json: ' + $tag }
           $existing = @(git tag --list $tag)
           if ($existing.Count -gt 0) {
@@ -74,7 +84,9 @@ jobs:
 
       - name: Verify payloads and administrator requirements
         run: |
-          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          $version = $package.version
+          if ($package.nightly) { $version += '-nightly.' + $package.nightly }
           foreach ($flag in @('-v', '--version')) {
             $reported = & ./dist/native/resources/backend/ist.exe $flag
             if ($LASTEXITCODE -ne 0 -or "$reported" -ne $version) { throw "ist $flag returned '$reported', expected '$version'." }
@@ -123,8 +135,8 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: InstallStreet ${{ needs.build.outputs.tag }}
           draft: false
-          make_latest: true
-          prerelease: false
+          make_latest: ${{ !inputs.nightly }}
+          prerelease: ${{ inputs.nightly || false }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |

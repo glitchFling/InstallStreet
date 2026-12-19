@@ -6,6 +6,7 @@ const crypto=require('node:crypto');
 const {Updates,compareVersions,hashFile}=require('./updates');
 const {createUpdateSettings}=require('./update-settings');
 const {installLatestUpdate}=require('./update-flow');
+const {updateCli}=require('./cli-update');
 const fixtureRoot=path.resolve(__dirname,'../tmp/update-tests');
 async function fixture(t){const root=path.join(fixtureRoot,crypto.randomUUID());await fs.mkdir(root,{recursive:true});t.after(()=>fs.rm(root,{recursive:true,force:true}));return root;}
 const encryption={isEncryptionAvailable:()=>true,encryptString:value=>Buffer.from('encrypted:'+value),decryptString:bytes=>bytes.toString().slice(10)};
@@ -22,6 +23,51 @@ test('stable versions compare numerically and reject prerelease strings',()=>{
  assert.equal(compareVersions('1.10.0','1.9.0'),1);assert.equal(compareVersions('1.0.0','1.0.0'),0);assert.equal(compareVersions('1.0.0','2.0.0'),-1);assert.throws(()=>compareVersions('1.0.1-beta','1.0.0'));
 });
 function release(version='1.4.0'){return {tag_name:'v'+version,draft:false,prerelease:false,assets:[{name:`InstallStreet-${version}-x64.msi`,id:11},{name:'SHA256SUMS.txt',id:12}]};}
+function nightly(build,version='1.5.20'){
+ return {...release(version),prerelease:true,tag_name:`v${version}-nightly.${build}`};
+}
+test('1.5.131 is the historical patch between 1.5.13 and 1.5.20',()=>{
+ assert.equal(compareVersions('1.5.131','1.5.13'),1);
+ assert.equal(compareVersions('1.5.20','1.5.131'),1);
+ assert.equal(compareVersions('1.5.131','1.5.20'),-1);
+ assert.equal(compareVersions('1.5.131','1.5.131'),0);
+});
+test('nightly selection excludes drafts, stable and unrelated prereleases and prevents downgrade',async()=>{
+ let values=[release('3.0.0'),{...nightly(22),draft:true},{...nightly(30),tag_name:'v1.6.0-beta.1'},
+  nightly(9),nightly(10),nightly(99,'1.5.131'),{...nightly(77),prerelease:false}];
+ const updates=new Updates({version:'1.5.20',request:async url=>{
+  assert.ok(url.endsWith('/releases?per_page=100'));return Response.json(values);
+ }});
+ assert.equal((await updates.check('nightly')).version,'1.5.20-nightly.10');
+ assert.equal((await updates.check('nightly',10)).phase,'current');
+ assert.equal((await updates.check('nightly',11)).phase,'current');
+ values=[nightly(100,'1.5.13')];
+ assert.equal((await updates.check('nightly')).phase,'current');
+ values=[release(),{...nightly(2),draft:true}];
+ await assert.rejects(updates.check('nightly'),/No published.*nightly/);
+ assert.equal(updates.release,null);
+ await assert.rejects(updates.check('other'),/ist update/);
+});
+test('CLI verifies each channel and hands off only a valid new MSI, including a return to stable',async t=>{
+ const root=await fixture(t), bytes=Buffer.from('fake installer'), hash=crypto.createHash('sha256').update(bytes).digest('hex');
+ let valid=true;
+ const installs=[];
+ const options={root,pid:123,log:()=>{},version:'1.5.20',install:async(file,pid)=>{
+  assert.equal(pid,123);assert.equal(await hashFile(file.installer),hash);installs.push(file.version);
+ },request:async url=>{
+  if(url.endsWith('/latest'))return Response.json(release('1.5.20'));
+  if(url.endsWith('?per_page=100'))return Response.json([nightly(1)]);
+  if(url.endsWith('/12'))return new Response(`${valid?hash:'0'.repeat(64)}  InstallStreet-1.5.20-x64.msi\n`);
+  assert.ok(url.endsWith('/11'));return new Response(bytes);
+ }};
+ await updateCli({...options,channel:'latest'});
+ assert.equal(installs.length,0);
+ await updateCli({...options,channel:'nightly'});
+ await updateCli({...options,channel:'latest',nightly:1});
+ valid=false;
+ await assert.rejects(updateCli({...options,channel:'nightly'}),/checksum/);
+ assert.deepEqual(installs,['1.5.20-nightly.1','1.5.20']);
+});
 test('checks public releases through fixed GitHub endpoints and rejects drafts or missing payloads',async t=>{
  const calls=[];let value=release();
  const updater=new Updates({version:'1.3.0',root:await fixture(t),settings:{token:()=>{throw Error('Legacy token must not be accessed');}},request:async(url,options)=>{calls.push({url,options});return Response.json(value);}});

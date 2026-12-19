@@ -358,11 +358,24 @@ internal static class InstallStreetApp
         if (tasks.Count == 0) { Console.WriteLine("No failed tasks in the latest run."); return 0; }
         return Run(tasks);
     }
+    private static int Update(string[] args)
+    {
+        string channel = args.Length == 2 ? args[1].ToLowerInvariant() : "";
+        if (channel != "latest" && channel != "nightly")
+            throw new ArgumentException("Usage: ist update latest | ist update nightly");
+        string node = Path.GetFullPath(Path.Combine(Root, @"..\..\node.exe"));
+        string script = Path.GetFullPath(Path.Combine(Root, @"..\electron\cli-update.js"));
+        if (!File.Exists(Path.Combine(Root, @"..\packaged.json")) || !File.Exists(node) || !File.Exists(script))
+            throw new InvalidOperationException("Use ist from the InstallStreet MSI or portable ZIP to update.");
+        return ProcessOutput(node, "\"" + script + "\" " + channel + " " + Process.GetCurrentProcess().Id, Console.WriteLine);
+    }
     private static void Help()
     {
         Console.WriteLine("InstallStreet -- setup for this PC");
         Console.WriteLine("Desktop UI: open InstallStreet.exe");
         Console.WriteLine("-v, --version         Print the InstallStreet version");
+        Console.WriteLine("ist update latest     Install the latest stable InstallStreet MSI");
+        Console.WriteLine("ist update nightly    Install the newest nightly prerelease MSI");
         Console.WriteLine("ist install <app> [app ...]   Install by ID with dependencies (e.g. ist install geometrydash geode)");
         Console.WriteLine("--check [all|id,id]   Check only; no installs, settings changes, or logs");
         Console.WriteLine("--run all|id,id       Run chosen tasks; include required dependencies");
@@ -460,7 +473,9 @@ internal static class InstallStreetApp
         Console.OutputEncoding = new UTF8Encoding(false);
         if (args.Length == 1 && (args[0] == "-v" || args[0] == "--version"))
         {
-            Console.WriteLine(typeof(InstallStreetApp).Assembly.GetName().Version.ToString(3));
+            var version = (System.Reflection.AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(
+                typeof(InstallStreetApp).Assembly, typeof(System.Reflection.AssemblyInformationalVersionAttribute));
+            Console.WriteLine(version.InformationalVersion);
             return 0;
         }
         using (WindowsIdentity identity = WindowsIdentity.GetCurrent())
@@ -479,6 +494,7 @@ internal static class InstallStreetApp
 
             if (args[0] == "--help" && args.Length == 1) { Help(); return 0; }
             if (args[0].Equals("install", StringComparison.OrdinalIgnoreCase)) return Run(InstallSelection(args));
+            if (args[0].Equals("update", StringComparison.OrdinalIgnoreCase)) return Update(args);
             if (args[0] == "--check" && args.Length <= 2) return Check(Select(args.Length == 2 ? args[1] : "all", false));
             if (args[0] == "--run" && args.Length == 2) return Run(Select(args[1], true));
             if (args[0] == "--retry" && args.Length == 1) return Retry();

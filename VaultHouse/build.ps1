@@ -15,10 +15,16 @@ function Compile([string]$Source, [string]$Output, [string]$Target = 'library', 
     if ($Embed) { $options += '/resource:' + (Join-Path $root 'workers\task.ps1') + ',InstallStreet.TaskScript.ps1' }
     if ($Forms) { $options += '/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll' }
     if ($Output -eq 'InstallStreet.Cli.exe') {
-        $version = (Get-Content -LiteralPath (Join-Path $root 'package.json') -Raw | ConvertFrom-Json).version
+        $package = Get-Content -LiteralPath (Join-Path $root 'package.json') -Raw | ConvertFrom-Json
+        $version = $package.version
         if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a major.minor.patch CLI version.' }
         $versionFile = Join-Path $stage 'CliVersion.cs'
         Set-Content -LiteralPath $versionFile -Encoding ASCII -Value ('[assembly: System.Reflection.AssemblyVersion("' + $version + '")]')
+        if ($null -ne $package.nightly) {
+            if ("$($package.nightly)" -notmatch '^[1-9]\d*$') { throw 'Invalid nightly build number.' }
+            $version += '-nightly.' + $package.nightly
+        }
+        Add-Content -LiteralPath $versionFile -Encoding ASCII -Value ('[assembly: System.Reflection.AssemblyInformationalVersion("' + $version + '")]')
         $options += $versionFile
     }
     $options += Join-Path $root $Source

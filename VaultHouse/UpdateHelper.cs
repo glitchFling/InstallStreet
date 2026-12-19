@@ -10,7 +10,8 @@ internal static class UpdateHelper {
             if (!new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)) return 1;
         string log=null;
         try {
-            if (args.Length!=3 || !Regex.IsMatch(args[1],"^[a-fA-F0-9]{64}$")) return 1;
+            bool cli=args.Length==4 && args[3]=="--cli";
+            if ((!cli && args.Length!=3) || !Regex.IsMatch(args[1],"^[a-fA-F0-9]{64}$")) return 1;
             string installer=Path.GetFullPath(args[0]);
             string allowed=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),@"InstallStreet\Updates")+Path.DirectorySeparatorChar;
             if (!installer.StartsWith(allowed,StringComparison.OrdinalIgnoreCase) || !Regex.IsMatch(Path.GetFileName(installer),@"^InstallStreet-\d+\.\d+\.\d+-x64\.msi$")) return 1;
@@ -28,7 +29,9 @@ internal static class UpdateHelper {
                 start.UseShellExecute=false;
                 int exitCode;
                 using (Process child=Process.Start(start)) { child.WaitForExit(); exitCode=child.ExitCode; }
-                if (exitCode==0 || exitCode==3010) {
+                if (cli) {
+                    File.WriteAllText(log,"Windows Installer exit code: "+exitCode);
+                } else if (exitCode==0 || exitCode==3010) {
                     string shortcut=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.StartMenu),@"Programs\InstallStreet\InstallStreet.lnk");
                     if (!File.Exists(shortcut)) throw new FileNotFoundException("The update installed, but the InstallStreet Start menu shortcut was not found.",shortcut);
                     ProcessStartInfo launch=new ProcessStartInfo(shortcut); launch.UseShellExecute=true; launch.WorkingDirectory=Path.GetDirectoryName(shortcut);
