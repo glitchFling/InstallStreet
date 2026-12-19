@@ -245,6 +245,16 @@
       "app": "zoom",
       "kind": "User-provided app icon",
       "source": "BRAINSTORM/zoom.png"
+    },
+    {
+      "app": "geometrydash",
+      "kind": "Steam community game icon",
+      "source": "https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/322170/7fb2e71773468dbd98d56c733b604c92f5ab0ad4.jpg"
+    },
+    {
+      "app": "geode",
+      "kind": "publisher repository logo",
+      "source": "https://raw.githubusercontent.com/geode-sdk/geode/v6.1.0/loader/resources/logos/geode-logo-color.png"
     }
   ]
 }

@@ -17,6 +17,7 @@
       "to": "backend",
       "filter": [
         "InstallStreet.Cli.exe",
+        "ist.exe",
         "UpdateHelper.exe",
         "OscdimgSetup.exe",
         "TaskRuntime.dll",

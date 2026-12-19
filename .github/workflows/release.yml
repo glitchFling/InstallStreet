@@ -64,6 +64,7 @@ jobs:
           npm test
           if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
           & ./VaultHouse/test-dimmer-launch.ps1
+          & ./VaultHouse/test-gaming.ps1
           & ./VaultHouse/test-desktop-shortcuts.ps1
 
       - name: Build MSI and portable ZIP
@@ -76,7 +77,7 @@ jobs:
           & ./VaultHouse/verify-msi.ps1
           & ./VaultHouse/verify-zip.ps1
           & ./VaultHouse/verify-fresh-pc.ps1
-          & ./VaultHouse/verify-admin.ps1 -Paths @('dist\native\InstallStreet.exe','dist\native\StorageSense.exe','dist\native\resources\backend\InstallStreet.Cli.exe','dist\native\resources\backend\UpdateHelper.exe','dist\native\resources\backend\OscdimgSetup.exe')
+          & ./VaultHouse/verify-admin.ps1 -Paths @('dist\native\InstallStreet.exe','dist\native\StorageSense.exe','dist\native\resources\backend\InstallStreet.Cli.exe','dist\native\resources\backend\ist.exe','dist\native\resources\backend\UpdateHelper.exe','dist\native\resources\backend\OscdimgSetup.exe')
 
       - name: Generate checksums
         run: |

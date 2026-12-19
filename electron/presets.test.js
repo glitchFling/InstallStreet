@@ -35,6 +35,11 @@ test('selection includes only chosen tasks and their deduplicated dependencies',
   assert.deepEqual(selection(['chrome']),['chrome']);
   for(const invalid of [[],['all'],['chrome;shutdown'],null,['__proto__']])assert.throws(()=>selection(invalid));
 });
+test('Geode requires a Steam installation of Geometry Dash, once per run',()=>{
+  assert.deepEqual(selection(['geometrydash']),['winget','steam','geometrydash']);
+  assert.deepEqual(selection(['geode','steam','geometrydash']),['winget','steam','geometrydash','geode']);
+  assert.match(firstRun({version:1,name:'Gaming',windows:'11',tasks:['geode']}),/--run 'winget,steam,geometrydash,geode'/);
+});
 test('presets round-trip, update, delete and reject paths and executable fields',async()=>{
   const folder=await fs.mkdtemp(path.join(os.tmpdir(),'installstreet-presets-'));
   try{const store=createPresetStore(folder);const p=await store.save({version:1,name:'Gaming',windows:'11',tasks:['roblox'],token:'secret'});
@@ -66,7 +71,7 @@ test('React, Tailwind CSS and Emscripten are selectable with their setup prerequ
   assert.deepEqual(selection(['tailwind']),['winget','nvm-windows','tailwind']);
   assert.deepEqual(selection(['emscripten']),['winget','git','emscripten']);
   assert.deepEqual(preset({version:1,name:'Web and WASM',windows:'11',tasks:['react','tailwind','emscripten']}).tasks,['react','tailwind','emscripten']);
-  assert.equal(selection([...require('./presets').apps,...require('./presets').settings]).length,60);
+  assert.equal(selection([...require('./presets').apps,...require('./presets').settings]).length,62);
 });
 
 test('BRAINSTORM apps appear in InstallStore, resolve dependencies and persist in presets',()=>{
@@ -82,5 +87,5 @@ test('BRAINSTORM apps appear in InstallStore, resolve dependencies and persist i
   assert.throws(()=>selection(['blender']),/valid app or setting/);
   assert.throws(()=>preset({version:1,name:'VMware only',windows:'11',tasks:['vmware']}),/valid app or setting/);
   assert.deepEqual(preset({version:1,name:'BRAINSTORM apps',windows:'11',tasks:added}).tasks,added);
-  assert.equal(selection([...require('./presets').apps,...require('./presets').settings]).length,60);
+  assert.equal(selection([...require('./presets').apps,...require('./presets').settings]).length,62);
 });

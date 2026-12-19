@@ -18,10 +18,14 @@ try {
         if ($value -ne $entry[1]) { throw "Unexpected MSI property: $($entry[0])=$value" }
         $view.Close(); [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($view)
     }
+    $view = $db.OpenView("SELECT ``Name``, ``Value`` FROM ``Environment`` WHERE ``Environment`` = 'InstallStreetCliPath'")
+    $view.Execute(); $record = $view.Fetch()
+    if (!$record -or $record.StringData(1) -notmatch 'PATH$' -or !$record.StringData(2).StartsWith('[~];[D_')) { throw 'MSI must append the CLI directory to PATH.' }
+    $view.Close()
     $view = $db.OpenView('SELECT `FileName` FROM `File`'); $view.Execute(); $names = @()
     while ($record = $view.Fetch()) { $names += $record.StringData(1).Split('|')[-1] }
     $view.Close()
-    foreach ($name in @('InstallStreet.exe','StorageSense.exe','node.exe','InstallStreet.Cli.exe','UpdateHelper.exe','OscdimgSetup.exe','TaskRuntime.dll','desktopn.dll','Wallpaper.dll','ConsumerFeatures.dll','Dimmer.dll','Python.dll','iTunes.dll','iCloud.dll','iLoader.dll','VeraCrypt.dll','WinRAR.dll','React.dll','Tailwind.dll','Emscripten.dll','AutoHotkey.dll','Clipchamp.dll','DaVinciResolve.dll','GitHubDesktop.dll','Godot.dll','Homebrew.dll','Scoop.dll','Tailscale.dll','VisualStudio.dll','WSL.dll','Zoom.dll','LinkedInRemoval.dll','running.ico','worker.js','index.html','install-webview2.ps1')) {
+    foreach ($name in @('InstallStreet.exe','StorageSense.exe','node.exe','InstallStreet.Cli.exe','ist.exe','GeometryDash.dll','Geode.dll','UpdateHelper.exe','OscdimgSetup.exe','TaskRuntime.dll','desktopn.dll','Wallpaper.dll','ConsumerFeatures.dll','Dimmer.dll','Python.dll','iTunes.dll','iCloud.dll','iLoader.dll','VeraCrypt.dll','WinRAR.dll','React.dll','Tailwind.dll','Emscripten.dll','AutoHotkey.dll','Clipchamp.dll','DaVinciResolve.dll','GitHubDesktop.dll','Godot.dll','Homebrew.dll','Scoop.dll','Tailscale.dll','VisualStudio.dll','WSL.dll','Zoom.dll','LinkedInRemoval.dll','running.ico','worker.js','index.html','install-webview2.ps1')) {
         if ($names -notcontains $name) { throw "Missing MSI payload: $name" }
     }
     if ($names -contains 'VMware.dll') { throw 'VMware is disabled and must not be included in the MSI.' }

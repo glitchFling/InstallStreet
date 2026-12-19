@@ -1,7 +1,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
-const apps = ['winget','git','gh','chrome','codex','rufus','vscode','dotnet10','roblox','nvm-windows','playwright','react','tailwind','emscripten','dimmer','python','itunes','icloud','iloader','veracrypt','winrar','iconsextract','7zip','powertoys','terminal','notepadplusplus','vlc','firefox','everything','sharex','obs','steam','discord','nextdns','googledrive','chatgpt','ahk','clipchamp','davinciresolve','githubdesktop','godot','homebrew','scoop','tailscale','visualstudio','wsl','zoom'];
+const apps = ['winget','git','gh','chrome','codex','rufus','vscode','dotnet10','roblox','nvm-windows','playwright','react','tailwind','emscripten','dimmer','python','itunes','icloud','iloader','veracrypt','winrar','iconsextract','7zip','powertoys','terminal','notepadplusplus','vlc','firefox','everything','sharex','obs','steam','geometrydash','geode','discord','nextdns','googledrive','chatgpt','ahk','clipchamp','davinciresolve','githubdesktop','godot','homebrew','scoop','tailscale','visualstudio','wsl','zoom'];
 const settings = ['remove-linkedin','consumer-features','wallpaper','dark-mode','hidden-files','file-extensions','desktop-apps','running-icon','developer-mode','long-paths','disable-bing-search','taskbar-left','end-task-context'];
 const dependencies = Object.fromEntries(['git','codex','rufus','vscode','dotnet10','roblox','nvm-windows','python','veracrypt','winrar','7zip','powertoys','terminal','notepadplusplus','vlc','firefox','everything','sharex','obs','steam','discord','nextdns','googledrive','chatgpt'].map(id=>[id,['winget']]));
 for (const id of ['ahk','clipchamp','githubdesktop','godot','tailscale','visualstudio','wsl','zoom']) dependencies[id]=['winget'];
@@ -9,6 +9,8 @@ dependencies.playwright=['nvm-windows'];
 dependencies.react=['nvm-windows']; dependencies.tailwind=['nvm-windows']; dependencies.emscripten=['git'];
 dependencies.gh=['winget','git']; dependencies.iloader=['itunes'];
 dependencies.homebrew=['winget','wsl'];
+dependencies.geometrydash=['steam'];
+dependencies.geode=['geometrydash'];
 function selection(value) {
   if (!Array.isArray(value) || !value.length || value.length > apps.length + settings.length || value.some(id=>typeof id!=='string'||![...apps,...settings].includes(id))) throw new Error('Select at least one valid app or setting.');
   const result=[];

@@ -1,4 +1,4 @@
-param([string[]]$Paths = @('InstallStreet.exe','StorageSense.exe','InstallStreet.Cli.exe','RunningHelper.exe','UpdateHelper.exe','OscdimgSetup.exe'))
+param([string[]]$Paths = @('InstallStreet.exe','StorageSense.exe','InstallStreet.Cli.exe','ist.exe','RunningHelper.exe','UpdateHelper.exe','OscdimgSetup.exe'))
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 Add-Type -TypeDefinition @"

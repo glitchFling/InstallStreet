@@ -1,6 +1,6 @@
 ﻿param(
     [Parameter(Mandatory=$true)]
-    [ValidateSet('winget','git','gh','chrome','codex','rufus','playwright','nvm-windows','react','tailwind','emscripten','vscode','dotnet10','roblox','iconsextract','dimmer','python','itunes','icloud','iloader','veracrypt','winrar','desktop-apps','dark-mode','hidden-files','file-extensions','running-icon','7zip','powertoys','terminal','notepadplusplus','vlc','firefox','everything','sharex','obs','steam','discord','nextdns','googledrive','chatgpt','ahk','clipchamp','davinciresolve','githubdesktop','godot','homebrew','scoop','tailscale','visualstudio','wsl','zoom','developer-mode','long-paths','disable-bing-search','taskbar-left','end-task-context')]
+    [ValidateSet('winget','git','gh','chrome','codex','rufus','playwright','nvm-windows','react','tailwind','emscripten','vscode','dotnet10','roblox','iconsextract','dimmer','python','itunes','icloud','iloader','veracrypt','winrar','desktop-apps','dark-mode','hidden-files','file-extensions','running-icon','7zip','powertoys','terminal','notepadplusplus','vlc','firefox','everything','sharex','obs','steam','geometrydash','geode','discord','nextdns','googledrive','chatgpt','ahk','clipchamp','davinciresolve','githubdesktop','godot','homebrew','scoop','tailscale','visualstudio','wsl','zoom','developer-mode','long-paths','disable-bing-search','taskbar-left','end-task-context')]
     [string]$Task,
     [ValidateSet('Check','Run')][string]$Mode = 'Check'
 )
@@ -220,6 +220,61 @@ function Test-WingetPackage([string]$Id, [string]$Source = 'winget') {
     if (!$exe) { return $false }
     $result = & $exe list --id $Id --exact --source $Source --disable-interactivity 2>&1
     return ($LASTEXITCODE -eq 0 -and "$result" -match [regex]::Escape($Id))
+}
+function Get-SteamRoots {
+    (Get-ItemProperty -LiteralPath 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath
+    (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam' -ErrorAction SilentlyContinue).InstallPath
+    (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Valve\Steam' -ErrorAction SilentlyContinue).InstallPath
+    Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Steam'
+}
+function Find-GeometryDash {
+    foreach ($root in (Get-SteamRoots | Where-Object { $_ } | Select-Object -Unique)) {
+        $libraries = @($root)
+        $config = Join-Path $root 'steamapps\libraryfolders.vdf'
+        if (Test-Path -LiteralPath $config -PathType Leaf) {
+            foreach ($line in (Get-Content -LiteralPath $config -Encoding UTF8)) {
+                if ($line -match '^\s*"(?:path|\d+)"\s+"([A-Za-z]:[\\/][^"]*)"') {
+                    $libraries += $Matches[1].Replace('\\','\')
+                }
+            }
+        }
+        foreach ($library in ($libraries | Select-Object -Unique)) {
+            $manifest = Join-Path $library 'steamapps\appmanifest_322170.acf'
+            if (!(Test-Path -LiteralPath $manifest -PathType Leaf)) { continue }
+            $state = Get-Content -LiteralPath $manifest -Raw -Encoding UTF8
+            # Steam's FullyInstalled flag must be set before starting the mod loader setup.
+            if ($state -notmatch '"StateFlags"\s+"(\d+)"' -or !([int64]$Matches[1] -band 4)) { continue }
+            if ($state -notmatch '"installdir"\s+"([^"\\/:]+)"' -or $Matches[1] -in @('.','..')) { continue }
+            $folder = Join-Path (Join-Path $library 'steamapps\common') $Matches[1]
+            if (Test-Path -LiteralPath (Join-Path $folder 'GeometryDash.exe') -PathType Leaf) { return $folder }
+        }
+    }
+}
+function Install-GeometryDash {
+    Write-Output 'Sign in to Steam with an account that owns Geometry Dash and confirm the installation. Waiting up to 5 minutes...'
+    Start-Process -FilePath 'steam://install/322170'
+    for ($attempt = 0; $attempt -lt 60; $attempt++) {
+        Start-Sleep -Seconds 5
+        if (Find-GeometryDash) { return }
+    }
+    throw 'Geometry Dash is not ready. Finish the download in Steam, then retry the install command.'
+}
+function Test-Geode {
+    $folder = Find-GeometryDash
+    return ($folder -and (Test-Path -LiteralPath (Join-Path $folder 'Geode.dll') -PathType Leaf) -and
+        (Test-Path -LiteralPath (Join-Path $folder 'XInput1_4.dll') -PathType Leaf))
+}
+function Install-Geode {
+    $folder = Find-GeometryDash
+    if (!$folder) { throw 'Finish installing Geometry Dash in Steam before installing Geode.' }
+    if (Get-Process -Name GeometryDash -ErrorAction SilentlyContinue) { throw 'Close Geometry Dash and retry the Geode installation.' }
+    $name = 'geode-installer-v6.1.0-win.exe'
+    $url = "https://github.com/geode-sdk/geode/releases/download/v6.1.0/$name"
+    $installer = Get-VerifiedInstaller $url $name 'cdcb27fdf0f6dd7a359473de1e14c8087808459fc81de5e0940fda07a73b71bc'
+    Write-Output "Complete Geode setup in the installer. Select the Geometry Dash folder: $folder"
+    $process = Start-Process -FilePath $installer -Wait -PassThru
+    if ($process.ExitCode -ne 0) { throw "Geode setup exited with code $($process.ExitCode)." }
+    Remove-Item -LiteralPath $installer
 }
 function Test-DaVinciResolve {
     foreach ($path in @("$env:ProgramFiles\Blackmagic Design\DaVinci Resolve\Resolve.exe", "${env:ProgramFiles(x86)}\Blackmagic Design\DaVinci Resolve\Resolve.exe")) {
@@ -464,13 +519,18 @@ function Find-WinRAR {
     }
     return $null
 }
-function Install-DirectInstaller([string]$Url, [string]$Name, [string]$Sha256, [bool]$Apple = $false, [bool]$Msi = $false) {
+function Get-VerifiedInstaller([string]$Url, [string]$Name, [string]$Sha256) {
     $directory = Join-Path $taskDataRoot ('tmp\Installers\' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $directory -Force | Out-Null
     $installer = Join-Path $directory $Name
     & (Join-Path $env:SystemRoot 'System32\curl.exe') --fail --location --retry 3 --connect-timeout 30 --max-time 600 $Url --output $installer
     if ($LASTEXITCODE -ne 0) { throw "$Name download failed: $LASTEXITCODE" }
     if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash -ne $Sha256) { throw "$Name SHA256 verification failed." }
+    return $installer
+}
+function Install-DirectInstaller([string]$Url, [string]$Name, [string]$Sha256, [bool]$Apple = $false, [bool]$Msi = $false) {
+    $installer = Get-VerifiedInstaller $Url $Name $Sha256
+    $directory = Split-Path $installer -Parent
     if ($Apple) {
         $signature = Get-AuthenticodeSignature -LiteralPath $installer
         if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Apple (Inc\.|Computer, Inc\.)') { throw "$Name Apple signature verification failed." }
@@ -592,6 +652,8 @@ function Test-Task {
         'sharex' { return (Test-WingetPackage 'ShareX.ShareX') }
         'obs' { return (Test-WingetPackage 'OBSProject.OBSStudio') }
         'steam' { return (Test-WingetPackage 'Valve.Steam') }
+        'geometrydash' { return [bool](Find-GeometryDash) }
+        'geode' { return (Test-Geode) }
         'discord' { return (Test-WingetPackage 'Discord.Discord') }
         'nextdns' { return (Test-WingetPackage 'NextDNS.NextDNS') }
         'googledrive' { return (Test-WingetPackage 'Google.GoogleDrive') }
@@ -785,6 +847,8 @@ try {
         'sharex'         { Install-WingetPackage 'ShareX.ShareX' }
         'obs'            { Install-WingetPackage 'OBSProject.OBSStudio' }
         'steam'          { Install-WingetPackage 'Valve.Steam' }
+        'geometrydash'   { Install-GeometryDash }
+        'geode'          { Install-Geode }
         'discord'        { Install-WingetPackage 'Discord.Discord' }
         'nextdns'        { Install-WingetPackage 'NextDNS.NextDNS' }
         'googledrive'    { Install-WingetPackage 'Google.GoogleDrive' }

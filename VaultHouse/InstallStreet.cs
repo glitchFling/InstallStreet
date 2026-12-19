@@ -62,6 +62,8 @@ internal static class InstallStreetApp
         new SetupTask("sharex", "ShareX screenshot utility", "winget"),
         new SetupTask("obs", "OBS Studio recording and streaming", "winget"),
         new SetupTask("steam", "Steam gaming client", "winget"),
+        new SetupTask("geometrydash", "Geometry Dash (Steam)", "steam"),
+        new SetupTask("geode", "Geode for Geometry Dash", "geometrydash"),
         new SetupTask("discord", "Discord", "winget"),
         new SetupTask("nextdns", "NextDNS", "winget"),
         new SetupTask("googledrive", "Google Drive", "winget"),
@@ -107,6 +109,23 @@ internal static class InstallStreetApp
     {
         if (dependencies) foreach (string id in task.Dependencies) Add(list, Find(id), true);
         if (!list.Contains(task)) list.Add(task);
+    }
+    private static List<SetupTask> InstallSelection(string[] args)
+    {
+        if (args.Length < 2) throw new ArgumentException("Usage: ist install <app> [app ...]");
+        List<SetupTask> tasks = new List<SetupTask>();
+        for (int i = 1; i < args.Length; i++)
+        {
+            string id = args[i].Trim().ToLowerInvariant();
+            if (id == "geometry" && i + 1 < args.Length && args[i + 1].Equals("dash", StringComparison.OrdinalIgnoreCase))
+            {
+                id = "geometrydash";
+                i++;
+            }
+            if (id == "geometry dash" || id == "geometry-dash" || id == "gd") id = "geometrydash";
+            Add(tasks, Find(id), true);
+        }
+        return tasks;
     }
     private static int ProcessOutput(string executable, string arguments, Action<string> output)
     {
@@ -180,6 +199,8 @@ internal static class InstallStreetApp
             case "sharex": relative = @"AppL\sharex.dll"; break;
             case "obs": relative = @"AppL\obs.dll"; break;
             case "steam": relative = @"AppL\steam.dll"; break;
+            case "geometrydash": relative = @"AppL\GeometryDash.dll"; break;
+            case "geode": relative = @"AppL\Geode.dll"; break;
             case "discord": relative = @"AppL\discord.dll"; break;
             case "nextdns": relative = @"AppL\nextdns.dll"; break;
             case "googledrive": relative = @"AppL\googledrive.dll"; break;
@@ -341,6 +362,7 @@ internal static class InstallStreetApp
     {
         Console.WriteLine("InstallStreet -- setup for this PC");
         Console.WriteLine("Desktop UI: open InstallStreet.exe");
+        Console.WriteLine("ist install <app> [app ...]   Install by ID with dependencies (e.g. ist install geometrydash geode)");
         Console.WriteLine("--check [all|id,id]   Check only; no installs, settings changes, or logs");
         Console.WriteLine("--run all|id,id       Run chosen tasks; include required dependencies");
         Console.WriteLine("--retry               Retry failed tasks from the latest run");
@@ -384,6 +406,14 @@ internal static class InstallStreetApp
         Assert(Directory.GetFiles(directory, "*.running").Length == 0, "active markers must finalize");
         Assert(Select("codex", true)[0].Id == "winget", "dependencies must precede tasks");
         Assert(Select("codex,winget", true).Count == 2, "dependencies must deduplicate");
+        List<SetupTask> gaming = InstallSelection(new[] { "install", "Geode", "geometry-dash", "gd", "Geometry Dash", "Geometry", "Dash" });
+        Assert(gaming.Count == 4 && gaming[0].Id == "winget" && gaming[1].Id == "steam" &&
+            gaming[2].Id == "geometrydash" && gaming[3].Id == "geode", "Geode install order and aliases");
+        foreach (string[] invalid in new[] { new[] { "install" }, new[] { "install", "all" }, new[] { "install", "geode", "invalid" } })
+        {
+            try { InstallSelection(invalid); throw new Exception("Accepted invalid install arguments"); }
+            catch (ArgumentException) { }
+        }
         TestStatus = Path.Combine(directory, "StatusHQ");
         try
         {
@@ -442,6 +472,7 @@ internal static class InstallStreetApp
             if (args.Length == 1 && args[0] == "--terminal") return Menu();
 
             if (args[0] == "--help" && args.Length == 1) { Help(); return 0; }
+            if (args[0].Equals("install", StringComparison.OrdinalIgnoreCase)) return Run(InstallSelection(args));
             if (args[0] == "--check" && args.Length <= 2) return Check(Select(args.Length == 2 ? args[1] : "all", false));
             if (args[0] == "--run" && args.Length == 2) return Run(Select(args[1], true));
             if (args[0] == "--retry" && args.Length == 1) return Retry();

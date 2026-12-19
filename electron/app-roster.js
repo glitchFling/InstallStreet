@@ -8,7 +8,8 @@ const appRoster = [
   ['7zip','7-Zip','utilities'],['powertoys','Microsoft PowerToys','utilities'],['terminal','Windows Terminal','dev'],
   ['notepadplusplus','Notepad++','dev'],['vlc','VLC Media Player','media'],['firefox','Mozilla Firefox','browsers'],
   ['everything','Everything','utilities'],['sharex','ShareX','utilities'],['obs','OBS Studio','media'],
-  ['steam','Steam','gaming'],['discord','Discord','gaming'],['nextdns','NextDNS','utilities'],
+  ['steam','Steam','gaming'],['geometrydash','Geometry Dash','gaming'],['geode','Geode','gaming'],
+  ['discord','Discord','gaming'],['nextdns','NextDNS','utilities'],
   ['googledrive','Google Drive','utilities'],['chatgpt','ChatGPT','utilities'],
   ['ahk','AutoHotkey','dev'],['clipchamp','Microsoft Clipchamp','media'],
   ['davinciresolve','DaVinci Resolve','media'],['githubdesktop','GitHub Desktop','dev'],['godot','Godot Engine','dev'],
@@ -18,7 +19,7 @@ const appRoster = [
 const appIconExtensions = {
   '7zip':'webp',chrome:'webp',codex:'png',discord:'png',dotnet10:'webp',firefox:'webp',react:'svg',tailwind:'png',emscripten:'png',
   googledrive:'svg',icloud:'webp',itunes:'webp',nextdns:'svg',obs:'webp',playwright:'png',
-  powertoys:'png',roblox:'webp',sharex:'png',steam:'webp',vlc:'png',winrar:'webp',winget:'png',
+  powertoys:'png',roblox:'webp',sharex:'png',steam:'webp',geometrydash:'jpg',vlc:'png',winrar:'webp',winget:'png',
   clipchamp:'svg',davinciresolve:'webp',githubdesktop:'webp',godot:'webp',
   homebrew:'webp',tailscale:'png',visualstudio:'webp',wsl:'webp',ahk:'png',scoop:'webp',zoom:'png'
 };

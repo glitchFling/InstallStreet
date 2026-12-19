@@ -73,6 +73,8 @@ installations are checked and skipped. Opening InstallStreet or running
 | ShareX | `ShareX.ShareX` through WinGet | `sharex` |
 | OBS Studio | `OBSProject.OBSStudio` through WinGet | `obs` |
 | Steam | `Valve.Steam` through WinGet | `steam` |
+| Geometry Dash | [Steam app 322170](https://store.steampowered.com/app/322170/Geometry_Dash/) | `geometrydash` |
+| Geode for Geometry Dash | [Official Windows installer](https://github.com/geode-sdk/geode/releases/tag/v6.1.0) with SHA-256 verification | `geode` |
 | Discord | `Discord.Discord` through WinGet | `discord` |
 | NextDNS | `NextDNS.NextDNS` through WinGet | `nextdns` |
 | Google Drive | `Google.GoogleDrive` through WinGet | `googledrive` |
@@ -168,6 +170,26 @@ VaultHouse/build-running-helper.dll. DLLs are loaded by a .NET host; double-clic
 InstallStreet.exe to start the app. There are no batch files in the project.
 
 ## Command line
+
+The native MSI adds `ist` to your user PATH. Open a new administrator terminal
+and use `ist install <app>` with one or more IDs from the catalog. For example,
+
+```powershell
+ist install geometrydash
+ist install geode
+```
+
+Installing Geode includes Geometry Dash, Steam and WinGet automatically. Already
+installed tasks are skipped. You can also use `gd`, `geometry-dash` or
+`"Geometry Dash"` for the game. Sign in to a Steam account that owns the game
+and confirm the installation. InstallStreet waits up to five minutes. If the
+download takes longer, rerun the same command once Steam finishes. Close the
+game before installing Geode and confirm its folder in the Geode installer.
+
+From a source build (`npm run build:tasks`), use `.\ist.exe install geode` in
+the project directory. For the portable ZIP, use
+`.\resources\backend\ist.exe install geode` from the extracted directory.
+The original CLI also accepts `install` and retains these commands.
 
 ```
 InstallStreet.Cli.exe --check
