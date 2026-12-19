@@ -74,6 +74,11 @@ jobs:
 
       - name: Verify payloads and administrator requirements
         run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          foreach ($flag in @('-v', '--version')) {
+            $reported = & ./dist/native/resources/backend/ist.exe $flag
+            if ($LASTEXITCODE -ne 0 -or "$reported" -ne $version) { throw "ist $flag returned '$reported', expected '$version'." }
+          }
           & ./VaultHouse/verify-msi.ps1
           & ./VaultHouse/verify-zip.ps1
           & ./VaultHouse/verify-fresh-pc.ps1

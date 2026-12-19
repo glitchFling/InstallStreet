@@ -175,6 +175,7 @@ The native MSI adds `ist` to your user PATH. Open a new administrator terminal
 and use `ist install <app>` with one or more IDs from the catalog. For example,
 
 ```powershell
+ist -v
 ist install geometrydash
 ist install geode
 ```

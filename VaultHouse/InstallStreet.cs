@@ -362,6 +362,7 @@ internal static class InstallStreetApp
     {
         Console.WriteLine("InstallStreet -- setup for this PC");
         Console.WriteLine("Desktop UI: open InstallStreet.exe");
+        Console.WriteLine("-v, --version         Print the InstallStreet version");
         Console.WriteLine("ist install <app> [app ...]   Install by ID with dependencies (e.g. ist install geometrydash geode)");
         Console.WriteLine("--check [all|id,id]   Check only; no installs, settings changes, or logs");
         Console.WriteLine("--run all|id,id       Run chosen tasks; include required dependencies");
@@ -457,6 +458,11 @@ internal static class InstallStreetApp
     private static int Main(string[] args)
     {
         Console.OutputEncoding = new UTF8Encoding(false);
+        if (args.Length == 1 && (args[0] == "-v" || args[0] == "--version"))
+        {
+            Console.WriteLine(typeof(InstallStreetApp).Assembly.GetName().Version.ToString(3));
+            return 0;
+        }
         using (WindowsIdentity identity = WindowsIdentity.GetCurrent())
         {
             if (!new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
