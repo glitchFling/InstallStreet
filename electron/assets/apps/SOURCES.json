@@ -253,8 +253,8 @@
     },
     {
       "app": "geode",
-      "kind": "publisher repository logo",
-      "source": "https://raw.githubusercontent.com/geode-sdk/geode/v6.1.0/loader/resources/logos/geode-logo-color.png"
+      "kind": "User-provided app icon",
+      "source": "geode.png"
     }
   ]
 }
