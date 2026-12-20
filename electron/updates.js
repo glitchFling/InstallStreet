@@ -8,9 +8,7 @@ const { pipeline } = require('node:stream/promises');
 const api = 'https://api.github.com/repos/glitchFling/InstallStreet';
 function compareVersions(a, b) {
   if (!/^\d+\.\d+\.\d+$/.test(a) || !/^\d+\.\d+\.\d+$/.test(b)) throw new Error('Invalid stable release version.');
-  // The historical 1.5.131 patch was released just after 1.5.13.
-  const parts = value => value === '1.5.131' ? [1, 5, 13.5] : value.split('.').map(Number);
-  const x = parts(a), y = parts(b);
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i] ? 1 : -1;
   return 0;
 }

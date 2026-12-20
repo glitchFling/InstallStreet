@@ -23,22 +23,23 @@ test('stable versions compare numerically and reject prerelease strings',()=>{
  assert.equal(compareVersions('1.10.0','1.9.0'),1);assert.equal(compareVersions('1.0.0','1.0.0'),0);assert.equal(compareVersions('1.0.0','2.0.0'),-1);assert.throws(()=>compareVersions('1.0.1-beta','1.0.0'));
 });
 function release(version='1.4.0'){return {tag_name:'v'+version,draft:false,prerelease:false,assets:[{name:`InstallStreet-${version}-x64.msi`,id:11},{name:'SHA256SUMS.txt',id:12}]};}
-function nightly(build,version='1.5.20'){
+function nightly(build,version='1.5.231'){
  return {...release(version),prerelease:true,tag_name:`v${version}-nightly.${build}`};
 }
-test('1.5.131 is the historical patch between 1.5.13 and 1.5.20',()=>{
- assert.equal(compareVersions('1.5.131','1.5.13'),1);
- assert.equal(compareVersions('1.5.20','1.5.131'),1);
- assert.equal(compareVersions('1.5.131','1.5.20'),-1);
- assert.equal(compareVersions('1.5.131','1.5.131'),0);
+test('1.5.231 upgrades both earlier stable releases and the original nightly',async()=>{
+ for(const [version,build] of [['1.5.131',0],['1.5.20',0],['1.5.20',6]]){
+  const updater=new Updates({version,request:async()=>Response.json(release('1.5.231'))});
+  assert.equal((await updater.check('latest',build)).phase,'available');
+  assert.equal(updater.release.name,'InstallStreet-1.5.231-x64.msi');
+ }
 });
 test('nightly selection excludes drafts, stable and unrelated prereleases and prevents downgrade',async()=>{
  let values=[release('3.0.0'),{...nightly(22),draft:true},{...nightly(30),tag_name:'v1.6.0-beta.1'},
   nightly(9),nightly(10),nightly(99,'1.5.131'),{...nightly(77),prerelease:false}];
- const updates=new Updates({version:'1.5.20',request:async url=>{
+ const updates=new Updates({version:'1.5.231',request:async url=>{
   assert.ok(url.endsWith('/releases?per_page=100'));return Response.json(values);
  }});
- assert.equal((await updates.check('nightly')).version,'1.5.20-nightly.10');
+ assert.equal((await updates.check('nightly')).version,'1.5.231-nightly.10');
  assert.equal((await updates.check('nightly',10)).phase,'current');
  assert.equal((await updates.check('nightly',11)).phase,'current');
  values=[nightly(100,'1.5.13')];
@@ -52,12 +53,12 @@ test('CLI verifies each channel and hands off only a valid new MSI, including a 
  const root=await fixture(t), bytes=Buffer.from('fake installer'), hash=crypto.createHash('sha256').update(bytes).digest('hex');
  let valid=true;
  const installs=[];
- const options={root,pid:123,log:()=>{},version:'1.5.20',install:async(file,pid)=>{
+ const options={root,pid:123,log:()=>{},version:'1.5.231',install:async(file,pid)=>{
   assert.equal(pid,123);assert.equal(await hashFile(file.installer),hash);installs.push(file.version);
  },request:async url=>{
-  if(url.endsWith('/latest'))return Response.json(release('1.5.20'));
+  if(url.endsWith('/latest'))return Response.json(release('1.5.231'));
   if(url.endsWith('?per_page=100'))return Response.json([nightly(1)]);
-  if(url.endsWith('/12'))return new Response(`${valid?hash:'0'.repeat(64)}  InstallStreet-1.5.20-x64.msi\n`);
+  if(url.endsWith('/12'))return new Response(`${valid?hash:'0'.repeat(64)}  InstallStreet-1.5.231-x64.msi\n`);
   assert.ok(url.endsWith('/11'));return new Response(bytes);
  }};
  await updateCli({...options,channel:'latest'});
@@ -66,7 +67,7 @@ test('CLI verifies each channel and hands off only a valid new MSI, including a 
  await updateCli({...options,channel:'latest',nightly:1});
  valid=false;
  await assert.rejects(updateCli({...options,channel:'nightly'}),/checksum/);
- assert.deepEqual(installs,['1.5.20-nightly.1','1.5.20']);
+ assert.deepEqual(installs,['1.5.231-nightly.1','1.5.231']);
 });
 test('checks public releases through fixed GitHub endpoints and rejects drafts or missing payloads',async t=>{
  const calls=[];let value=release();

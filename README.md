@@ -338,9 +338,9 @@ channels at the same base version. Older versions are skipped. A missing nightly
 returns an error. The Windows releases workflow can publish a nightly using its
 nightly input without changing the latest stable release.
 
-**Upgrading from 1.5.131** requires running the 1.5.20 MSI once. The older
-updater considers 1.5.20 a downgrade. The new MSI explicitly recognizes
-1.5.131 as the earlier patch.
+**Upgrading to 1.5.231** works from both 1.5.131 and 1.5.20. Use Check for
+updates in the desktop app or run the MSI. From 1.5.20, you can also run
+`ist update latest` in an administrator terminal.
 
 ### Auto-update settings
 
